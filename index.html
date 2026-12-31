@@ -103,6 +103,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #title br{display:block}#title #bStart{font-size:21px;padding:11px 20px;min-width:min(200px,100%)}#title #bHelp,#title #bRankTop{font-size:17px;padding:7px 20px;min-width:min(150px,100%);margin:9px 0 0}#titleActions p{margin-bottom:8px!important}
   @media(max-height:350px){#title #bStart{font-size:20px;padding:8px 18px}#title #bHelp,#title #bRankTop{padding:5px 18px;margin-top:7px}#title small{margin-top:5px;line-height:1.25}:lang(ko) #title small,:lang(en) #title small{font-size:11.5px;line-height:1.2}#bLic{padding:2px 12px}#titleActions p{margin-bottom:5px!important}}#title small{margin-top:9px;font-size:12.5px;line-height:1.35}#bLic{margin-top:0;padding:4px 12px}}
 @media(max-height:350px) and (orientation:landscape){#title #bStart{font-size:18px;padding:6px 14px}#title #bHelp,#title #bRankTop{font-size:15px;padding:3px 14px;margin-top:5px}#title #titleActions p{margin-bottom:2px!important;font-size:13px}#title small{margin-top:3px;line-height:1.2;font-size:11px}#title #bLic{margin-top:0;padding:1px 8px}}
+@media(max-width:360px){#bar{gap:6px}#modes button{padding:11px 9px;font-size:13.5px}#bar .go{padding:13px 16px}}
 </style>
 <script src="vendor/three.js"></script>
 </head>
@@ -112,7 +113,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="hud" class="hide"><div><div id="stNo"></div><div id="stName"></div></div><div><div id="scLabel" data-t="score">スコア</div><div id="score">0</div><div id="lives" role="img"></div></div></div>
 <div id="msg" class="hide" role="status"></div>
 <div id="bar" class="hide">
-  <div id="modes"><button id="bCut" data-t="cut">真上から狙う</button><button id="bView" data-t="view">まわして見る</button></div>
+  <div id="modes"><button id="bCut" data-t="cut">切る場所をきめる</button><button id="bView" data-t="view">まわして見る</button></div>
   <button id="bGo" class="go" disabled data-t="go">切る</button>
 </div>
 <div id="title">
@@ -135,7 +136,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </ul>
   <h3 data-t="h2">操作</h3>
   <ul>
-    <li data-t="li3">「真上から狙う」でドラッグすると線が引けます。線の両はしの丸を動かすと直せます</li>
+    <li data-t="li3">「切る場所をきめる」でドラッグすると線が引けます。線の両はしの丸を動かすと直せます</li>
     <li data-t="li4">「まわして見る」でドラッグすると、いろいろな方向から形を見られます。ピンチかホイールで大きさが変わります</li>
     <li data-t="li5">線が決まったら「切る」を押します</li>
   </ul>
@@ -599,9 +600,9 @@ en:{sis:['Ichigo','Mikan','Ringo'],
   register:'Join the Ranking',rMine:s=>`Your score: ${s}`,rLoad:'Loading...',rEmpty:'No records yet',rNg:'Cannot reach the ranking. Please try again later',
   rSending:'Sending...',rDone:n=>`Registered! Rank ${n}`,rKept:(n,b)=>`Your best, ${b}, is kept (rank ${n})`,rOut:'Not in the top 100 this time',rFast:'Please wait a moment and try again',rName:'Please enter a name',
   close:'Close help',noOff:'Offline mode works when the page is published over https',saved:'Saved on this device',saving:'Saving...',savedNow:'Saved on this device',removed:'Turned off and deleted the saved data',saveNg:'Could not save. Try again where the signal is good',offNg:'Could not turn it off. Please try again',
-  t:{rankT:'Ranking',nameL:'Name (up to 8 characters)',send:'Register',pub:'Your name and score will be visible to everyone',shut:'Close',seeRank:'See the ranking',score:'Score',cut:'Aim from Top',view:'Rotate',go:'Cut',lead:'Cut it into three equal parts',start:'Start',help:'Help',h1:'How to Play',h2:'Controls',h3:'Rules',h4:'Offline',
+  t:{rankT:'Ranking',nameL:'Name (up to 8 characters)',send:'Register',pub:'Your name and score will be visible to everyone',shut:'Close',seeRank:'See the ranking',score:'Score',cut:'Choose the Cut',view:'Rotate',go:'Cut',lead:'Cut it into three equal parts',start:'Start',help:'Help',h1:'How to Play',h2:'Controls',h3:'Rules',h4:'Offline',
     li0:'Cut the cake twice and share it equally among the three sisters',li1:'First cut: take off one third of the whole',li2:'Second cut: halve the big piece that is left',
-    li3:'In "Aim from Top", drag to draw a line. Move the circles at its ends to adjust it',li4:'In "Rotate", drag to see the shape from any side. Pinch or use the wheel to zoom',li5:'When the line is set, press "Cut"',
+    li3:'In "Choose the Cut", drag to draw a line. Move the circles at its ends to adjust it',li4:'In "Rotate", drag to see the shape from any side. Pinch or use the wheel to zoom',li5:'When the line is set, press "Cut"',
     li6:'You fail if a piece is off by more than 15%',li7:'You may fail 3 times. The next failure ends the game',li8:'Decorations such as fruit and cream are not counted',li9:'Exact thirds score 1000. The piece with the largest error sets your score: 300 at 5%, 100 at 10%, 50 at 15%',
     offHint:'Turn on the offline mode switch below to play even without a signal',offL:'Offline mode:'}},
 ko:{sis:['이치고','미캉','링고'],
@@ -616,9 +617,9 @@ ko:{sis:['이치고','미캉','링고'],
   register:'랭킹에 등록',rMine:s=>`내 점수 ${s}점`,rLoad:'불러오는 중…',rEmpty:'아직 기록이 없어요',rNg:'랭킹에 연결할 수 없어요. 잠시 후 다시 해 주세요',
   rSending:'등록 중…',rDone:n=>`등록했어요! ${n}위`,rKept:(n,b)=>`지금까지의 최고 ${b}점이 남아요 (${n}위)`,rOut:'100위 안에 들지 못했어요',rFast:'잠시 기다렸다가 다시 눌러 주세요',rName:'이름을 입력해 주세요',
   close:'도움말 닫기',noOff:'오프라인 모드는 https 페이지로 공개했을 때 사용할 수 있어요',saved:'이 기기에 저장되어 있어요',saving:'저장 중…',savedNow:'이 기기에 저장했어요',removed:'끄고 저장한 데이터를 지웠어요',saveNg:'저장하지 못했어요. 신호가 좋은 곳에서 다시 해 주세요',offNg:'끄지 못했어요. 다시 해 주세요',
-  t:{rankT:'랭킹',nameL:'이름 (8자까지)',send:'등록',pub:'이름과 점수는 랭킹에서 모두에게 공개돼요',shut:'닫기',seeRank:'랭킹 보기',score:'점수',cut:'위에서 조준',view:'돌려 보기',go:'자르기',lead:'정확히 3등분해 줘',start:'시작',help:'도움말',h1:'게임 방법',h2:'조작',h3:'규칙',h4:'오프라인',
+  t:{rankT:'랭킹',nameL:'이름 (8자까지)',send:'등록',pub:'이름과 점수는 랭킹에서 모두에게 공개돼요',shut:'닫기',seeRank:'랭킹 보기',score:'점수',cut:'자를 곳 정하기',view:'돌려 보기',go:'자르기',lead:'정확히 3등분해 줘',start:'시작',help:'도움말',h1:'게임 방법',h2:'조작',h3:'규칙',h4:'오프라인',
     li0:'케이크를 두 번 잘라 세 자매에게 똑같이 3등분해요',li1:'첫 번째는 전체의 3분의 1을 잘라내요',li2:'두 번째는 남은 큰 쪽을 반으로 잘라요',
-    li3:'"위에서 조준"에서 드래그하면 선이 그어져요. 선 양끝의 동그라미를 움직여 고칠 수 있어요',li4:'"돌려 보기"에서 드래그하면 여러 방향에서 모양을 볼 수 있어요. 핀치나 휠로 크기를 바꿔요',li5:'선이 정해지면 "자르기"를 눌러요',
+    li3:'"자를 곳 정하기"에서 드래그하면 선이 그어져요. 선 양끝의 동그라미를 움직여 고칠 수 있어요',li4:'"돌려 보기"에서 드래그하면 여러 방향에서 모양을 볼 수 있어요. 핀치나 휠로 크기를 바꿔요',li5:'선이 정해지면 "자르기"를 눌러요',
     li6:'오차가 15%를 넘으면 실패예요',li7:'3번까지 실패할 수 있어요. 그다음 실패는 게임 오버예요',li8:'과일이나 크림 같은 장식은 계산에 넣지 않아요',li9:'딱 3등분이면 1000점. 오차가 가장 큰 조각으로 점수가 정해지고, 5%면 300점, 10%면 100점, 15%면 50점이에요',
     offHint:'아래의 오프라인 모드 스위치를 켜면 전파가 닿지 않는 곳에서도 놀 수 있어요',offL:'오프라인 모드:'}}
 };
