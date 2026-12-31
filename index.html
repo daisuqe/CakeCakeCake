@@ -983,16 +983,17 @@ function step(dt){
   overlay();renderer.render(scene,cam);
 }
 // タイトルの3人は、テーブルの向こう側に座っている実寸(1単位=約8cm)で置く。3人とケーキが収まるように、カメラの画角と上下も決める
-const SEAT=[[-4.2,5,-.83],[0,5.9,-.6],[4.2,5,-.83]],NEAR=5.5,TALL=4.3,INL=.05,INR=.89; // 席の左右、奥行き、絵の下端の高さ / カメラからケーキまでの距離 / 絵の高さ / 左の子の左はしと右の子の右はし(絵の透明な余白を除く)
+const SEAT=[[-4.2,5,-.83],[0,5.9,-.6],[4.2,5,-.83]],NEAR=5.5,TALL=4.3; // 席の左右、奥行き、絵の下端の高さ / カメラからケーキまでの距離 / 絵の高さ / 左の子の左はしと右の子の右はし(絵の透明な余白を除く)
+const CUT=[[33,10,567,720],[52,8,562,720],[42,48,578,720]]; // 立ち絵は 650x720 の中のこの範囲を切り抜いたもの(_work/shrink_title.py と同じ値)
 function placeTitlePortraits(){
   const trio=$('trio'),im=[...trio.children],panel=$('titleActions').getBoundingClientRect(),side=panel.left+panel.width/2>W()*.6,top=$('title').firstElementChild.getBoundingClientRect().bottom+4,bottom=(side?Hh():panel.top)-6,half=(side?panel.left:W())-W()/2-3;
   const at=(x,y,z)=>{const s=Math.sin(V.th),c=Math.cos(V.th);return screen(c*x-s*z,y,-s*x-c*z)}; // カメラから見て右へx、奥へz
   const wide=clamp(W()/Hh(),.45,.85),apart=mix(3.6,4.2,(wide-.45)/.4)/4.2; // 細長い画面では間隔を控えめにして、小さくならないように
-  const seats=()=>SEAT.map(([sx,z,y])=>{const x=sx*apart;const a=at(x,y,z),h=a[1]-at(x,y+TALL,z)[1],w=h*231/256;return{l:a[0]-w/2,t:a[1]-h,w,h}});
+  const seats=()=>SEAT.map(([sx,z,y],i)=>{const x=sx*apart,[x0,y0,x1,y1]=CUT[i];const a=at(x,y,z),h=a[1]-at(x,y+TALL,z)[1],k=h/720;return{l:a[0]+(x0-325)*k,t:a[1]-h+y0*k,w:(x1-x0)*k,h:(y1-y0)*k}});
   let P,lo,hi;V.off=0;
-  for(V.fov=30;V.fov<125;V.fov+=.5){V.zoom=NEAR*Math.tan(V.fov*PI/360)/Math.max(1.95,1.95*Hh()/W());camera();P=seats();lo=Math.min(...P.map(p=>p.t));hi=at(0,0,side?-1.4:-2)[1];if(hi-lo<=bottom-top&&Math.max(P[2].l+P[2].w*INR-W()/2,W()/2-P[0].l-P[0].w*INL)<=half)break}
+  for(V.fov=30;V.fov<125;V.fov+=.5){V.zoom=NEAR*Math.tan(V.fov*PI/360)/Math.max(1.95,1.95*Hh()/W());camera();P=seats();lo=Math.min(...P.map(p=>p.t));hi=at(0,0,side?-1.4:-2)[1];if(hi-lo<=bottom-top&&Math.max(P[2].l+P[2].w-W()/2,W()/2-P[0].l)<=half)break}
   V.off=((lo+hi)-(top+bottom))/2/Hh();camera();P=seats();
-  const L=P[0].l+P[0].w*INL,T=Math.min(...P.map(p=>p.t)),w=P[2].l+P[2].w*INR-L,h=Math.max(...P.map(p=>p.t+p.h))-T,px=v=>v.toFixed(1)+'px';
+  const L=P[0].l,T=Math.min(...P.map(p=>p.t)),w=P[2].l+P[2].w-L,h=Math.max(...P.map(p=>p.t+p.h))-T,px=v=>v.toFixed(1)+'px';
   Object.assign(trio.style,{left:px(L),top:px(T),width:px(w),height:px(h)});
   im.forEach((e,i)=>Object.assign(e.style,{left:px(P[i].l-L),top:px(P[i].t-T),width:px(P[i].w),height:px(P[i].h),zIndex:i===1?0:1}));
 }
