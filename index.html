@@ -638,14 +638,57 @@ function bgmStep(ctx,out,i,t){ // 曲の i 番目の8分音符を、時刻 t に
   if(beat===0)chord.forEach(c=>pluck(ctx,out,hz(c)/2,t,BGM_STEP*8+.25,.022,'sine',.35)); // 後ろで伸びる和音
   if(beat%2)poko(ctx,out,[0,300,0,390,0,300,0,390][beat],t,.0375); // ポコ、ポコという打楽器
   if(beat===7)poko(ctx,out,470,t+BGM_STEP/2,.025)}
-let bgmOn=true,bgmOut=null,bgmTimer=0,bgmI=0,bgmT=0;
+// ゲーム中の曲(弾むリズム)
+const RUN_MEL=[
+ 'G4 C5 E5 G5 . E5 G5 .','A5 G5 E5 C5 D5 . E5 .','F5 . F5 A5 G5 . E5 .','D5 E5 F5 D5 G5 . . .',
+ 'G4 C5 E5 G5 . E5 C6 .','B5 A5 G5 E5 A5 . G5 .','F5 E5 D5 F5 E5 D5 B4 D5','C5 . E5 . C5 . . .',
+ 'A5 . C6 A5 F5 . A5 .','G5 . C6 G5 E5 . G5 .','F5 G5 A5 F5 D5 . F5 .','E5 F5 G5 E5 C5 . G4 .',
+ 'A4 C5 F5 A5 C6 . A5 .','G5 E5 C5 E5 G5 . C6 .','D6 . B5 . G5 A5 B5 .','C6 . G5 . C6 . . .'].join(' ').split(' ');
+const RUN_CHORD='C Am F G C Em G C F C Dm C F C G C'.split(' '),RUN_STEP=60/132/2,RUN_VOL=.55;
+function runStep(ctx,out,i,t){
+  const k=i%RUN_MEL.length,n=RUN_MEL[k],[root,fifth,chord]=BGM_CH[RUN_CHORD[k>>3]],beat=k%8;
+  if(beat%2)t+=RUN_STEP/3; // はねるリズム(タッカ、タッカ)
+  if(n!=='.'){const len=RUN_MEL[k+1]==='.'?.38:.24;
+    pluck(ctx,out,hz(n),t,len,.12,'sine',.006);pluck(ctx,out,hz(n)*2,t,len*.6,.035,'sine',.006);pluck(ctx,out,hz(n)*4,t,len*.25,.012,'sine',.004)}
+  if(beat%2===0){const f=hz(beat%4?fifth:root);pluck(ctx,out,f,t,.3,.15,'triangle');pluck(ctx,out,f*2,t,.2,.07)} // ブン、ブンと歩くベース
+  else chord.forEach(c=>pluck(ctx,out,hz(c),t,.13,.03,'triangle',.005)); // 裏拍の「チャッ」
+  if(beat===2||beat===6)poko(ctx,out,390,t,.035);
+  if(k%32===31)['C6','E6','G6'].forEach((c,j)=>pluck(ctx,out,hz(c),t+j*.05,.5,.035))} // 区切りのキラン
+// タイトルとゲームオーバーは calm、ゲーム中は run
+const SONGS={calm:{step:BGM_STEP,vol:BGM_VOL,note:bgmStep},run:{step:RUN_STEP,vol:RUN_VOL,note:runStep}};
+let bgmOn=true,bgmOut=null,bgmTimer=0,bgmI=0,bgmT=0,bgmWant='calm',bgmNext=0;
 try{bgmOn=localStorage.getItem('cakeCakeCakeBgm')!=='off'}catch{}
 function bgmPlay(){
-  if(!bgmOn||bgmTimer||document.hidden)return;audio();
-  bgmOut=AC.createGain();bgmOut.gain.value=BGM_VOL;bgmOut.connect(AC.destination);bgmI=0;bgmT=AC.currentTime+.1;
-  const tick=()=>{if(bgmT<AC.currentTime)bgmT=AC.currentTime+.05;while(bgmT<AC.currentTime+.6){bgmStep(AC,bgmOut,bgmI++,bgmT);bgmT+=BGM_STEP}};
-  tick();bgmTimer=setInterval(tick,150)}
+  const song=SONGS[bgmWant];if(!bgmOn||!song||bgmTimer||document.hidden)return;audio();
+  bgmOut=AC.createGain();bgmOut.gain.value=song.vol;bgmOut.connect(AC.destination);bgmI=0;bgmT=AC.currentTime+.1;
+  const out=bgmOut,tick=()=>{if(bgmT<AC.currentTime)bgmT=AC.currentTime+.05;while(bgmT<AC.currentTime+.6){song.note(AC,out,bgmI++,bgmT);bgmT+=song.step}};
+  tick();bgmTimer=setInterval(tick,100)}
 function bgmStop(){if(!bgmTimer)return;clearInterval(bgmTimer);bgmTimer=0;bgmOut.gain.setTargetAtTime(0,AC.currentTime,.05);const o=bgmOut;setTimeout(()=>o.disconnect(),600)}
+// 曲を変える。null なら止める(ファンファーレの間など)
+function bgmSet(name){clearTimeout(bgmNext);if(name===bgmWant)return;bgmStop();bgmWant=name;if(AC)bgmPlay()}
+
+/* 効果音とファンファーレ(BGM と同じく、その場で鳴らす) */
+function chime(f,at,len,vol,type='sine'){if(AC)pluck(AC,AC.destination,f,AC.currentTime+at,len,vol,type,.006)}
+function slide(f0,f1,at,len,vol,type='sine'){if(!AC)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.02)}
+const sfx={
+  tap(){slide(520,780,0,.09,.09)},                                           // ボタン: ぽん
+  draw(){chime(1175,0,.07,.045,'triangle')},                                  // 線を引き始める: ぴっ
+  line(){chime(880,0,.09,.05,'triangle');chime(1319,.07,.16,.05,'triangle')},  // 線が決まる: ぴこっ
+  stage(){[523,659,784,1047].forEach((f,i)=>chime(f,i*.07,.28,.06,'triangle'))}, // ステージ開始: ぴろりん
+  land(){if(AC){poko(AC,AC.destination,190,AC.currentTime,.16);chime(95,0,.14,.1,'triangle')}}, // 刃がお皿に当たる: とん
+  tag(){slide(440,880,0,.22,.07);chime(1760,.12,.2,.025)},                    // 割合の札: ぽわん
+  miss(){slide(220,165,0,.16,.1,'triangle');slide(220,150,.18,.22,.1,'triangle')}, // 切れていない: ぶぶっ
+  over(){[392,370,330,262].forEach((f,i)=>{chime(f,.75+i*.28,i===3?1.1:.34,.09,'triangle');chime(f/2,.75+i*.28,i===3?1.1:.3,.07)})},
+  sent(){[1047,1319,1568,2093].forEach((f,i)=>chime(f,i*.06,.45,.05))},       // ランキング登録: きらきら
+  fanfare(){ // 全ステージクリア
+    const note=(f,at,len,v=.09)=>{chime(f,at,len,v,'triangle');chime(f*2,at,len*.7,v*.3);chime(f,at,len*.5,v*.12,'square')};
+    [[392,0,.18],[392,.16,.18],[392,.32,.18],[523,.5,.55],[415,1,.5],[466,1.4,.5],[523,1.85,.25],[466,2.1,.2],[523,2.3,1.8]].forEach(a=>note(...a));
+    [[131,.5],[104,1],[117,1.4],[131,2.3]].forEach(([f,at])=>{chime(f,at,at>2?1.8:.5,.14,'triangle');chime(f*2,at,.4,.06)});
+    [659,784,1047].forEach(f=>note(f,2.3,1.8,.05));
+    [1568,2093,2637,3136,2637,3136].forEach((f,i)=>chime(f,2.45+i*.09,.6,.03))}
+};
+document.addEventListener('click',e=>{if(e.target.closest('button')){audio();sfx.tap()}},true);
 // ブラウザは操作があるまで音を出せないので、最初のタッチやキー入力で鳴り始める
 for(const e of['pointerup','keydown'])addEventListener(e,()=>{if(bgmOn){audio();bgmPlay()}},{capture:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bgmStop();AC?.suspend()}else if(AC){AC.resume();bgmPlay()}});
@@ -880,6 +923,7 @@ const prompt=()=>say(TX.msg[(S.cutNo?0:2)+(S.mode==='cut'?0:1)]);
 function clearCake(){for(const p of S.pieces)drop(p.group);S.pieces=[];S.tags.forEach(t=>t.el.remove());S.tags=[]}
 function load(i){clearCake();if(S.ck){S.ck.mat.map?.dispose();S.ck.sideMat?.map.dispose();S.ck.mat.dispose()}S.ck=build(i);S.pieces=[S.ck.root];scene.add(pieceGroup(S.ck,S.ck.root));S.line=null;S.cutNo=0}
 async function start(i){
+  bgmSet('run');sfx.stage();
   S.stage=i;S.state='busy';show('title',false);show('res',false);show('hud');show('bar',false);say('');
   $('stNo').textContent=TX.stage(i+1,cakeShape(i));$('stName').textContent=cakeName(i);$('score').textContent=S.score;hearts();
   load(i);Object.assign(V,{th:V.th%TAU,ph:.95,fov:42,zoom:1.25,ty:.35});const front=CAKES[i].front;await goCam({th:front?0:V.th+1.2,ph:1.2,zoom:1.05,off:0,ox:0},1300);if(front)await wait(900);aim()}
@@ -896,7 +940,7 @@ function cutSpan(L){
 async function commit(){
   if(S.state!=='aim'||!S.line)return;const L=lineEq(),i=S.pieces.length-1,target=S.pieces[i];
   const m=[1,-1].map(s=>measure(S.ck,[...target.planes,[L,s]]).V);
-  if(Math.min(...m)<.004){say(TX.miss);return}
+  if(Math.min(...m)<.004){say(TX.miss);sfx.miss();return}
   S.state='busy';show('bar',false);say('');
   // 小さいほう(2回目は左右どちらでも)を手前に見せる角度へ
   const sg=m[0]<m[1]?1:-1,face=Math.atan2(L.nx*sg,L.nz*sg);
@@ -910,6 +954,7 @@ async function commit(){
   await goCam({th:face+.75,ph:.95,fov:42,zoom:1.1,ty:.45},800);
   const parts=cutPiece(S.ck,target,L).sort((a,b)=>a.V-b.V);sliceSound();
   await tween(knife.position,{y:.005,...slide},420,t=>t*t);
+  sfx.land();
   drop(target.group);S.pieces.splice(i,1,...parts);parts.forEach(p=>scene.add(pieceGroup(S.ck,p)));
   await wait(120);tween(knife.position,{y:3.4},420).then(()=>knife.visible=false);
   S.cutNo++;
@@ -917,7 +962,7 @@ async function commit(){
     const[p]=parts,s=p.planes[0][1];// 切れ端を横へ持ち上げて、断面を正面近くから見せる
     const tx=-L.nz*s,tz=L.nx*s;goCam({th:Math.atan2(L.nx*s,L.nz*s)+.35,ph:1.2,fov:42,zoom:.82,ty:.4},900);
     await tween(p.group.position,{x:L.nx*s*.7+tx*1.9,y:.35,z:L.nz*s*.7+tz*1.9},900);
-    const e=(p.V*3-1)*100;S.tags=[tag(p,SIS[0].k,pct(p.V))];await wait(1700);
+    const e=(p.V*3-1)*100;S.tags=[tag(p,SIS[0].k,pct(p.V))];sfx.tag();await wait(1700);
     await tween(p.group.position,{x:L.nx*s*.42,y:0,z:L.nz*s*.42},500);
     if(miss(e)>LIMIT)return finish();
     S.tags.forEach(t=>t.el.remove());S.tags=[];aim();
@@ -934,6 +979,8 @@ async function finish(){
   const over=!ok&&S.lives===0;if(!ok&&!over)S.lives--;hearts();
   $('score').textContent=S.score;
   const last=ok&&S.stage===CAKES.length-1;
+  if(over){bgmSet('calm');sfx.over()}
+  if(last){bgmSet(null);sfx.fanfare();bgmNext=setTimeout(()=>bgmSet('calm'),5000)}
   $('rT').textContent=over?TX.over:!ok?TX.ng:last?TX.clear:TX.ranks[err<1?0:err<3?1:miss(err)<8?2:miss(err)<12?3:4];
   let d=ok?TX.okD(err.toFixed(1),pt):TX.ngD(err.toFixed(1))+(over?TX.noLife:S.lives?TX.lives(S.lives):TX.lastLife);
   if(last)d+=TX.total(S.score);
@@ -951,7 +998,7 @@ async function finish(){
   show('res');S.state='result';fitResult();
 }
 function newGame(){S.lives=LIVES;S.score=0;S.errs=[];S.sent=false;start(0)}
-function title(){titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{th:.5,ph:1.11,fov:60,zoom:1.5,ty:.8,off:0,ox:0});show('title');$('hint').textContent=TX.hint(best)}
+function title(){bgmSet('calm');titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{th:.5,ph:1.11,fov:60,zoom:1.5,ty:.8,off:0,ox:0});show('title');$('hint').textContent=TX.hint(best)}
 
 /* ───────── 入力 ───────── */
 const ray=new THREE.Raycaster(),flat=new THREE.Plane(new THREE.Vector3(0,1,0),-.35);
@@ -966,13 +1013,13 @@ $('c').addEventListener('pointerdown',e=>{try{$('c').setPointerCapture(e.pointer
     S.drag=h?{h}:{h:'b',start:world(x,y),x,y,fresh:true}}
 });
 $('c').addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(S.drag){const D=S.drag;if(D.fresh){if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<24)return;D.fresh=false;S.line={a:D.start,b:D.start}}
+  if(S.drag){const D=S.drag;if(D.fresh){if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<24)return;D.fresh=false;S.line={a:D.start,b:D.start};audio();sfx.draw()}
     const w=world(e.clientX,e.clientY),o=S.line[D.h==='a'?'b':'a'];if(w&&Math.hypot(w.x-o.x,w.z-o.z)>.1){S.line[D.h]=w;$('bGo').disabled=false;prompt()}return}
   if((S.state==='aim'&&S.mode==='view')||S.state==='result'){
     if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)V.zoom=clamp(V.zoom*pinch/d,.55,1.8);pinch=d}
     else{V.th-=dx*.008;V.ph=clamp(V.ph-dy*.007,.02,1.45)}}
 });
-const upEv=e=>{pts.delete(e.pointerId);pinch=0;if(S.drag){if(S.line&&Math.hypot(S.line.a.x-S.line.b.x,S.line.a.z-S.line.b.z)<.1){S.line=null;$('bGo').disabled=true}S.drag=null}};
+const upEv=e=>{pts.delete(e.pointerId);pinch=0;if(S.drag){if(S.line&&Math.hypot(S.line.a.x-S.line.b.x,S.line.a.z-S.line.b.z)<.1){S.line=null;$('bGo').disabled=true}else if(S.line&&!S.drag.fresh&&e.type==='pointerup')sfx.line();S.drag=null}};
 $('c').addEventListener('pointerup',upEv);$('c').addEventListener('pointercancel',upEv);
 $('c').addEventListener('wheel',e=>{e.preventDefault();if((S.state==='aim'&&S.mode==='view')||S.state==='result')V.zoom=clamp(V.zoom*Math.exp(e.deltaY*.001),.55,1.8)},{passive:false});
 $('bCut').onclick=()=>S.state==='aim'&&setMode('cut');$('bView').onclick=()=>S.state==='aim'&&setMode('view');
@@ -997,7 +1044,7 @@ $('rName').addEventListener('compositionend',e=>{e.target.value=nameCut(e.target
 $('rForm').onsubmit=async e=>{e.preventDefault();const name=nameCut($('rName').value.trim()),M=$('rMsg');if(!name){M.textContent=TX.rName;return}
   $('rSend').disabled=true;M.textContent=TX.rSending;
   try{const d=await rankFetch({name,errs:CAKES.map((c,i)=>S.errs[i]==null?null:miss(S.errs[i]))});
-    S.sent=true;try{localStorage.setItem('cakeCakeCakeName',d.name)}catch{}show('rForm',false);rankList(d.scores,d.name);M.textContent=!d.rank?TX.rOut:d.best>d.score?TX.rKept(d.rank,d.best):TX.rDone(d.rank)}
+    S.sent=true;sfx.sent();try{localStorage.setItem('cakeCakeCakeName',d.name)}catch{}show('rForm',false);rankList(d.scores,d.name);M.textContent=!d.rank?TX.rOut:d.best>d.score?TX.rKept(d.rank,d.best):TX.rDone(d.rank)}
   catch(x){$('rSend').disabled=false;M.textContent=x?.error==='too_fast'?TX.rFast:x?.error==='bad_name'?TX.rName:TX.rNg}};
 $('bRank').onclick=$('bRankTop').onclick=()=>openRank(false);$('rClose').onclick=()=>$('rank').close();
 $('bLic').onclick=()=>{$('lic').showModal();$('lic').scrollTop=0};$('licClose').onclick=()=>$('lic').close();
@@ -1078,7 +1125,7 @@ await limit(renderer.compileAsync(scene,cam),8000);step(0);await paint(); // 次
 buildRoom();await limit(renderer.compileAsync(scene,cam),8000);titleLayoutSize='';step(0); // 最後に部屋
 $('titleActions').inert=false;$('titleActions').style.visibility='';document.body.classList.remove('loading');
 last=performance.now();loop();
-window.CS={bgmStep,BGM_STEP,BGM_VOL,BGM_MEL,S,V,start,commit,measure,setMode,step,CAKES,build};
+window.CS={sfx,useAC:c=>{AC=c},bgm:()=>[bgmWant,!!bgmTimer],runStep,bgmStep,BGM_STEP,BGM_VOL,BGM_MEL,S,V,start,commit,measure,setMode,step,CAKES,build};
 </script>
 </body>
 </html>
