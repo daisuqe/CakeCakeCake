@@ -932,6 +932,7 @@ let offGen=0,offPut=Promise.resolve(); // オフにしたら、途中の保存�
 async function offOff(){offGen++;await(await offReg())?.unregister();await offPut.catch(()=>{});await caches.delete(OFF)}
 async function offSave(){ // ページと、そこから読み込んでいるものを全部保存する
   const gen=offGen,page=location.href.split(/[?#]/)[0],css=$('fontCss').href,list=[page,...[...document.querySelectorAll('link[href],script[src]')].map(e=>e.href||e.src)];
+  if(/\/(index\.html)?$/.test(page))list.push(new URL('./',page).href,new URL('index.html',page).href); // …/ でも …/index.html でも開けるように
   const get=async u=>{const s=await fetch(u,{cache:'no-cache'});if(!s.ok)throw Error(u);return s};
   for(const m of(await(await get(css)).text()).matchAll(/url\(["']?([^"')]+)/g))list.push(new URL(m[1],css).href);
   for(const s of SIS)for(const expression of EXPRESSIONS)list.push(new URL(portrait(s,expression),page).href);

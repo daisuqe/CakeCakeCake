@@ -21,7 +21,7 @@ npx wrangler deploy
 npx wrangler secret put SALT
 ```
 
-表示される URL が `CakeCakeCake.html` の `RANK_API` と違う場合は、`RANK_API` を書き換えてください。
+表示される URL が `index.html` の `RANK_API` と違う場合は、`RANK_API` を書き換えてください。
 作ったものは https://dash.cloudflare.com/ の「Workers & Pages」で確認できます。
 
 `ALLOWED_ORIGINS`(`wrangler.toml`)は、ゲームを公開する URL に合わせてください。違うと登録できません。

@@ -2,7 +2,7 @@
   "name": "Cake! Cake! Cake!",
   "short_name": "Cake!",
   "lang": "ja",
-  "start_url": "./CakeCakeCake.html",
+  "start_url": "./",
   "scope": "./",
   "display": "browser",
   "background_color": "#e9e2d6",

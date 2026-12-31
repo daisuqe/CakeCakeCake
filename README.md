@@ -2,8 +2,8 @@
 
 ケーキを2回切って、3人にぴったり3等分するHTML5ゲームです。全8ステージ。
 
-- 本体: `CakeCakeCake.html`(ブラウザで開くと遊べます)
-- 公開に必要なもの: `CakeCakeCake.html`、`sw.js`、`manifest.webmanifest`、`favicon.png`、`apple-touch-icon.png`、`vendor/`、`assets/characters/`
+- 本体: `index.html`(ブラウザで開くと遊べます)
+- 公開に必要なもの: `index.html`、`sw.js`、`manifest.webmanifest`、`favicon.png`、`apple-touch-icon.png`、`vendor/`、`assets/characters/`
 - 言語は日本語・英語・韓国語。端末の言語に合わせて始まり、ヘルプの一番下の Language で切り替えられます
 - 全ステージをクリアすると、名前(8文字まで)をランキングに登録できます。サーバーの置き方は `server/README.md`
 - オフラインモード(ヘルプの下のほう)は、https で公開したページで使えます
