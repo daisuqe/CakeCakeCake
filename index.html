@@ -616,7 +616,7 @@ const LANGS={
 ja:{sis:['いちご','みかん','りんご'],
   msg:['大きいほうを、ちょうど半分に','大きいほうを半分に。赤い面が切る場所','ドラッグで線を引いて、3ぶんの1を切り取ろう','ドラッグで回転。形をよく見てね'],miss:'線がケーキを通っていないよ。引き直してね',
   stage:(n,s)=>`ステージ ${n} / ${CAKES.length}　${s}`,lives:n=>`残りライフ ${n}`,
-  over:'ゲームオーバー',ng:'姉妹ゲンカ！',clear:'全ステージクリア！',ranks:['神ワザ！ ぴったり3等分','すばらしい！','なかよく3等分！','ギリギリセーフ'],
+  over:'ゲームオーバー',ng:'姉妹ゲンカ！',clear:'全ステージクリア！',ranks:['神ワザ！ ぴったり3等分','すばらしい！','なかよく3等分！','まあまあ','ギリギリセーフ'],
   okD:(e,p)=>`最大誤差 ${e}%　+${p}点`,ngD:e=>`誤差 ${e}%（${LIMIT}%を超えると失敗）　`,noLife:'もうライフがないよ…',lastLife:'次に失敗するとゲームオーバー',total:n=>`　合計 ${n}点`,
   about:v=>'約'+v,half:'残りを半分なら',toTitle:'タイトルへ',next:'次のケーキへ',retry:'もう一度切る',resume:'この面から再開',again:'最初から',
   hint:b=>(b?`ハイスコア ${b}点　`:'')+`全${CAKES.length}ステージ・誤差${LIMIT}%を超えると失敗、${LIVES}回まで失敗OK\n（飾りは計算に入りません）`,
@@ -628,7 +628,7 @@ en:{sis:['Ichigo','Mikan','Ringo'],
   shapes:['Box','Log','Cylinder','Hemisphere','Square pyramid','Puffy heart','Donut','Three tiers'],
   msg:['Now cut the big piece exactly in half','Halve the big piece. Red face = the cut','Drag a line to cut off one third','Drag to rotate. Check the shape'],miss:'The line misses the cake. Draw it again',
   stage:(n,s)=>`Stage ${n} / ${CAKES.length}   ${s}`,lives:n=>`Lives left: ${n}`,
-  over:'Game Over',ng:'Sister Squabble!',clear:'All Stages Clear!',ranks:['Perfect thirds!','Excellent!','Nicely shared!','Just made it!'],
+  over:'Game Over',ng:'Sister Squabble!',clear:'All Stages Clear!',ranks:['Perfect thirds!','Excellent!','Nicely shared!','Not bad!','Just made it!'],
   okD:(e,p)=>`Max error ${e}%   +${p} pts`,ngD:e=>`Error ${e}% (fails above ${LIMIT}%)   `,noLife:'No lives left...',lastLife:'One more miss and it is over',total:n=>`   Total ${n} pts`,
   about:v=>'~'+v,half:'if halved',toTitle:'To Title',next:'Next Cake',retry:'Cut Again',resume:'Continue Here',again:'Start Over',
   hint:b=>(b?`High score ${b}   `:'')+`${CAKES.length} stages. Miss by more than ${LIMIT}% and you fail; ${LIVES} misses allowed\n(Decorations don't count)`,
@@ -645,7 +645,7 @@ ko:{sis:['이치고','미캉','링고'],
   shapes:['직육면체','통나무','원기둥','반구','사각뿔','통통한 하트','도넛','3단'],
   msg:['큰 쪽을 정확히 반으로','큰 쪽을 반으로. 빨간 면이 자를 곳','드래그로 선을 그어 3분의 1을 잘라 보자','드래그로 회전. 모양을 잘 봐'],miss:'선이 케이크를 지나지 않아. 다시 그어 줘',
   stage:(n,s)=>`스테이지 ${n} / ${CAKES.length}   ${s}`,lives:n=>`남은 라이프 ${n}`,
-  over:'게임 오버',ng:'자매 싸움!',clear:'모든 스테이지 클리어!',ranks:['신기! 완벽한 3등분','훌륭해!','사이좋게 3등분!','아슬아슬 세이프'],
+  over:'게임 오버',ng:'자매 싸움!',clear:'모든 스테이지 클리어!',ranks:['신기! 완벽한 3등분','훌륭해!','사이좋게 3등분!','그럭저럭','아슬아슬 세이프'],
   okD:(e,p)=>`최대 오차 ${e}%   +${p}점`,ngD:e=>`오차 ${e}% (${LIMIT}% 초과는 실패)   `,noLife:'이제 라이프가 없어…',lastLife:'다음에 실패하면 게임 오버',total:n=>`   합계 ${n}점`,
   about:v=>'약'+v,half:'반씩 나누면',toTitle:'타이틀로',next:'다음 케이크',retry:'다시 자르기',resume:'이 스테이지부터',again:'처음부터',
   hint:b=>(b?`최고 점수 ${b}점   `:'')+`전 ${CAKES.length}스테이지 · 오차 ${LIMIT}% 초과는 실패, ${LIVES}번까지 실패 OK\n(장식은 계산에 넣지 않아요)`,
@@ -894,7 +894,7 @@ async function finish(){
   const over=!ok&&S.lives===0;if(!ok&&!over)S.lives--;hearts();
   $('score').textContent=S.score;
   const last=ok&&S.stage===CAKES.length-1;
-  $('rT').textContent=over?TX.over:!ok?TX.ng:last?TX.clear:TX.ranks[err<1?0:err<3?1:err<6?2:3];
+  $('rT').textContent=over?TX.over:!ok?TX.ng:last?TX.clear:TX.ranks[err<1?0:err<3?1:miss(err)<8?2:miss(err)<12?3:4];
   let d=ok?TX.okD(err.toFixed(1),pt):TX.ngD(err.toFixed(1))+(over?TX.noLife:S.lives?TX.lives(S.lives):TX.lastLife);
   if(last)d+=TX.total(S.score);
   if(S.score>best){best=S.score;try{localStorage.setItem('cakeCakeCakeBest',best)}catch{}}
