@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #title h1 b{color:#d9812b;font-weight:inherit}#title h1 i{color:#668a26;font-style:normal}
 #title p{font-size:clamp(16px,2.6vw,22px);text-shadow:0 0 5px #fff,0 0 12px #fff;margin-top:6px}
 #title>#trio{position:absolute;pointer-events:none}
-@media (min-aspect-ratio:4/3) and (min-width:540px){#titleActions{align-self:flex-end;width:clamp(145px,25vw,310px)}#titleActions #bHelp{margin-left:0}}
+@media (min-aspect-ratio:4/3) and (min-width:540px){#titleActions{align-self:flex-end;width:clamp(145px,25vw,310px)}#titleActions #bHelp,#titleActions #bRankTop{margin-left:0}}
 #trio img{position:absolute;display:block}
 #title small{display:block;white-space:pre-line;margin-top:14px;font-size:13px;text-shadow:0 0 4px #fff,0 0 10px #fff}
 #res{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 20px));background:var(--cream);border-radius:22px;padding:14px 18px 16px;text-align:center;box-shadow:0 10px 40px #2008;animation:up .35s ease-out}
@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #stNo,#scLabel,#sis div,#title small{font-size:14.5px}#res .d,.tag{font-size:15.5px;letter-spacing:.05em}#msg{font-size:16px}
 #sis strong{font-size:21px;letter-spacing:.07em}#sis div{letter-spacing:.04em}
 @media(max-width:480px){#msg{font-size:14.5px}#modes button{font-size:15px}#res .d{font-size:14.5px;letter-spacing:.03em}}
-#bHelp{margin-top:14px;padding:9px 24px;border-radius:99px;background:var(--cream);font-size:16px;box-shadow:0 3px 10px #2004}
+#bHelp,#bRankTop{margin-top:14px;padding:9px 24px;border-radius:99px;background:var(--cream);font-size:16px;box-shadow:0 3px 10px #2004}
 .dlg{margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:0 22px 22px;background:var(--cream);color:var(--ink);font-size:16px;line-height:1.6;box-shadow:0 10px 40px #2008}
 .dlg::backdrop{background:#2a1810a0}
 .dlg .hd{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:var(--cream);padding:14px 0 6px}
@@ -96,12 +96,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dlg .txt p{margin:0 0 .9em;font-size:15px;overflow-wrap:anywhere}.dlg .end{text-align:center;margin-top:6px}
 #bLic{display:block;margin:8px auto 0;padding:6px 12px;background:none;font-size:12px;opacity:.72;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
 #title #bStart{font-size:25px;padding:18px 52px;min-width:240px;max-width:100%}
-#title #bHelp{font-size:21px;padding:13px 40px;min-width:180px;max-width:100%}
-@media(max-height:700px) and (orientation:portrait){#title #bStart{font-size:22px;padding:13px 40px;min-width:210px}#title #bHelp{font-size:18px;padding:9px 30px;min-width:160px;margin-top:10px}#title small{margin-top:8px}}
+#title #bHelp,#title #bRankTop{font-size:21px;padding:13px 40px;min-width:180px;max-width:100%}
+@media(max-height:700px) and (orientation:portrait){#title #bStart{font-size:22px;padding:13px 40px;min-width:210px}#title #bHelp,#title #bRankTop{font-size:18px;padding:9px 30px;min-width:160px;margin-top:10px}#title small{margin-top:8px}}
 @media(max-height:520px){ /* 横向きのスマホ */
   #title{padding:8px 16px 4px}#title h1{font-size:min(10.6vw,12vh)}:lang(ja) #title h1{font-size:min(8.2vw,11.5vh)}#title p{font-size:15px;margin:0!important}
-  #title br{display:block}#title #bStart{font-size:21px;padding:11px 20px;min-width:min(200px,100%)}#title #bHelp{font-size:17px;padding:7px 20px;min-width:min(150px,100%);margin:9px 0 0}#titleActions p{margin-bottom:8px!important}
-  @media(max-height:350px){#title #bStart{font-size:20px;padding:8px 18px}#title #bHelp{padding:5px 18px;margin-top:7px}#title small{margin-top:5px;line-height:1.25}:lang(ko) #title small,:lang(en) #title small{font-size:11.5px;line-height:1.2}#bLic{padding:2px 12px}#titleActions p{margin-bottom:5px!important}}#title small{margin-top:9px;font-size:12.5px;line-height:1.35}#bLic{margin-top:0;padding:4px 12px}}
+  #title br{display:block}#title #bStart{font-size:21px;padding:11px 20px;min-width:min(200px,100%)}#title #bHelp,#title #bRankTop{font-size:17px;padding:7px 20px;min-width:min(150px,100%);margin:9px 0 0}#titleActions p{margin-bottom:8px!important}
+  @media(max-height:350px){#title #bStart{font-size:20px;padding:8px 18px}#title #bHelp,#title #bRankTop{padding:5px 18px;margin-top:7px}#title small{margin-top:5px;line-height:1.25}:lang(ko) #title small,:lang(en) #title small{font-size:11.5px;line-height:1.2}#bLic{padding:2px 12px}#titleActions p{margin-bottom:5px!important}}#title small{margin-top:9px;font-size:12.5px;line-height:1.35}#bLic{margin-top:0;padding:4px 12px}}
+@media(max-height:350px) and (orientation:landscape){#title #bStart{font-size:18px;padding:6px 14px}#title #bHelp,#title #bRankTop{font-size:15px;padding:3px 14px;margin-top:5px}#title #titleActions p{margin-bottom:2px!important;font-size:13px}#title small{margin-top:3px;line-height:1.2;font-size:11px}#title #bLic{margin-top:0;padding:1px 8px}}
 </style>
 <script src="vendor/three.js"></script>
 </head>
@@ -118,7 +119,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div><h1>ケーキ！<b>ケーキ！</b><i>ケーキ！</i></h1></div>
   <div class="trio" id="trio"></div><div id="titleActions">
     <p style="margin-bottom:16px" data-t="lead">ぴったり3等分してね</p>
-    <button class="go" id="bStart" data-t="start">はじめる</button><br><button id="bHelp" data-t="help">ヘルプ</button>
+    <button class="go" id="bStart" data-t="start">はじめる</button><br><button id="bRankTop" data-t="rankT">ランキング</button><br><button id="bHelp" data-t="help">ヘルプ</button>
     <small id="hint"></small>
     <button id="bLic">© 2026 daisuqe. All rights reserved.</button></div>
 </div>
@@ -872,7 +873,7 @@ async function finish(){
   show('res');S.state='result';
 }
 function newGame(){S.lives=LIVES;S.score=0;S.errs=[];S.sent=false;start(0)}
-function title(){titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{ph:1.11,fov:60,zoom:1.5,ty:.8,off:0});show('title');$('hint').textContent=TX.hint(best)}
+function title(){titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{th:.5,ph:1.11,fov:60,zoom:1.5,ty:.8,off:0});show('title');$('hint').textContent=TX.hint(best)}
 
 /* ───────── 入力 ───────── */
 const ray=new THREE.Raycaster(),flat=new THREE.Plane(new THREE.Vector3(0,1,0),-.35);
@@ -920,7 +921,7 @@ $('rForm').onsubmit=async e=>{e.preventDefault();const name=nameCut($('rName').v
   try{const d=await rankFetch({name,errs:CAKES.map((c,i)=>S.errs[i]==null?null:miss(S.errs[i]))});
     S.sent=true;try{localStorage.setItem('cakeCakeCakeName',d.name)}catch{}show('rForm',false);rankList(d.scores,d.name);M.textContent=!d.rank?TX.rOut:d.best>d.score?TX.rKept(d.rank,d.best):TX.rDone(d.rank)}
   catch(x){$('rSend').disabled=false;M.textContent=x?.error==='too_fast'?TX.rFast:x?.error==='bad_name'?TX.rName:TX.rNg}};
-$('bRank').onclick=()=>openRank(false);$('rClose').onclick=()=>$('rank').close();
+$('bRank').onclick=$('bRankTop').onclick=()=>openRank(false);$('rClose').onclick=()=>$('rank').close();
 $('bLic').onclick=()=>{$('lic').showModal();$('lic').scrollTop=0};$('licClose').onclick=()=>$('lic').close();
 const OFF='cakecakecake-offline',SW=new URL('sw.js',location.href).href,canOff=/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator&&'caches'in window;let offBusy=false;
 const offSet=(on,msg='')=>{$('offSw').setAttribute('aria-checked',on);$('offMsg').textContent=msg};
@@ -964,7 +965,7 @@ function overlay(){
 let last=performance.now(),size='',titleLayoutSize='';
 function step(dt){
   for(const t of[...tweens]){t.t+=dt;const k=t.ms?clamp(t.t/t.ms,0,1):1,e=t.ease(k);for(const p in t.to)t.o[p]=t.from[p]+(t.to[p]-t.from[p])*e;if(k>=1){tweens.delete(t);t.r()}}
-  if(S.state==='title')V.th+=dt*.00025/3;if(S.state==='result'&&!pts.size)V.th+=dt*.00015;
+  if(S.state==='result'&&!pts.size)V.th+=dt*.00015;
   const z=W()+'x'+Hh();if(z!==size){size=z;renderer.setSize(W(),Hh(),false)}
   camera();
   if(S.state==='title' && titleLayoutSize!==z){titleLayoutSize=z;placeTitlePortraits()}
