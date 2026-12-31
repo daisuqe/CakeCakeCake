@@ -82,11 +82,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 :lang(ko){word-break:keep-all}
 .lang{gap:8px}#lang{font:inherit;color:inherit;font-size:17px;padding:6px 10px;border-radius:12px;border:2px solid #d8c8b0;background:#fff;cursor:pointer}
 .off{display:flex;align-items:center;margin-top:8px;font-size:18px}#offMsg{font-size:14.5px;color:#7a5a4a;margin-top:4px}#offMsg:empty{display:none}
-#offSw{width:62px;height:34px;border-radius:99px;background:#a99f96;padding:4px;transition:background .2s;flex:none}
-#offSw i{display:block;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s}
-#offSw[aria-checked=true]{background:#2fa84f}#offSw[aria-checked=true] i{transform:translateX(28px)}
+#offSw,#bgmSw{width:62px;height:34px;border-radius:99px;background:#a99f96;padding:4px;transition:background .2s;flex:none}
+#offSw i,#bgmSw i{display:block;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s}
+#offSw[aria-checked=true],#bgmSw[aria-checked=true]{background:#2fa84f}#offSw[aria-checked=true] i,#bgmSw[aria-checked=true] i{transform:translateX(28px)}
 #offSw:disabled{opacity:.5;cursor:default}
-@media(prefers-reduced-motion:reduce){#offSw,#offSw i{transition:none}}
+@media(prefers-reduced-motion:reduce){#offSw,#offSw i,#bgmSw,#bgmSw i{transition:none}}
 #bRank{background:none;padding:6px 0;text-decoration:underline;text-underline-offset:4px;color:var(--berry)}
 #rForm{margin-bottom:6px}#rMine{font-size:20px}#rForm .row{display:flex;gap:10px;align-items:center;margin:4px 0 8px}
 #rName{flex:1;min-width:0;font:inherit;font-size:18px;color:var(--ink);padding:9px 12px;border:2px solid #d9c6ae;border-radius:12px;background:#fff;user-select:text;-webkit-user-select:text}
@@ -171,6 +171,7 @@ body.loading #titleActions button{opacity:.55}
   <h3 data-t="h4">オフライン</h3>
   <ul><li id="offHint" data-t="offHint">下のオフラインモードスイッチをオンにすると電波の届かない場所でも遊べます</li></ul>
   <p id="offMsg" role="status"></p>
+  <div class="off"><span id="bgmL">BGM：</span><button id="bgmSw" role="switch" aria-checked="true" aria-labelledby="bgmL"><i></i></button></div>
   <div class="off"><span id="offL" data-t="offL">オフラインモード：</span><button id="offSw" role="switch" aria-checked="false" aria-labelledby="offL" aria-describedby="offHint offMsg"><i></i></button></div>
   <div class="off lang"><label for="lang">Language : </label><select id="lang"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option></select></div>
 </dialog>
@@ -609,6 +610,45 @@ const goCam=(to,ms=800)=>{for(const t of tweens)if(t.o===V)tweens.delete(t);if(t
 let AC;const audio=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()};
 function tone(f,t,len,vol=.12,type='sine'){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+len)}
 function sliceSound(){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(i/d.length*PI);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='bandpass';f.frequency.value=1900;f.Q.value=.8;g.gain.value=.16;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start()}
+/* ───────── BGM(オルゴール風のオリジナル曲。音声ファイルは使わず、その場で鳴らす)───────── */
+// 8分音符で1小節8個。'-'は前の音を伸ばす、'.'は休み
+const BGM_MEL=[
+  'E5 - G5 - C6 - G5 E5','A5 - - G5 E5 - C5 -','F5 - A5 - G5 F5 E5 F5','D5 - - - G4 A4 B4 D5',
+  'E5 - G5 - C6 - D6 C6','B5 - - G5 E5 - G5 -','A5 - F5 A5 G5 - E5 F5','D5 - - - . . G5 -',
+  'A5 - A5 G5 A5 - C6 -','B5 - G5 - D5 - G5 -','G5 - E5 G5 B5 - G5 -','A5 - - - E5 - C5 -',
+  'F5 - D5 F5 A5 - F5 -','G5 - B5 - D6 - B5 -','C6 - G5 E5 F5 - D5 -','C5 - - - . . . .'].join(' ').split(' ');
+const BGM_CHORD='C Am F G C Em F G F G Em Am Dm G C C'.split(' '),
+  BGM_CH={C:['C3','G3',['E4','G4','C5']],Am:['A2','E3',['E4','A4','C5']],F:['F2','C3',['F4','A4','C5']],G:['G2','D3',['D4','G4','B4']],Em:['E3','B2',['E4','G4','B4']],Dm:['D3','A2',['D4','F4','A4']]},
+  BGM_STEP=60/100/2,BGM_VOL=.55;
+const hz=n=>440*2**((({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2})[n[0]]+(+n[1]-4)*12)/12);
+function pluck(ctx,out,f,t,len,vol,type='sine',att=.012){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)}
+// 木をたたくような丸い打楽器の音。高さはほぼ変えない(大きく下げると「キュッ」と聞こえる)
+function poko(ctx,out,f,t,vol){for(const[m,v,len]of[[1,1,.075],[2.7,.18,.025]]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)}}
+function bgmStep(ctx,out,i,t){ // 曲の i 番目の8分音符を、時刻 t に予約する
+  const k=i%BGM_MEL.length,n=BGM_MEL[k],[root,fifth,chord]=BGM_CH[BGM_CHORD[k>>3]],beat=k%8;
+  if(n!=='-'&&n!=='.'){let hold=1;while(BGM_MEL[k+hold]==='-')hold++;const len=.35+hold*BGM_STEP;
+    pluck(ctx,out,hz(n),t,len,.11);pluck(ctx,out,hz(n)*3,t,len*.3,.016);pluck(ctx,out,hz(n)*2,t,len*.5,.018)} // オルゴール
+  // ベース: ぽん(根音) … ぽん(5度)、小節の終わりに次へつなぐ1音。スマホの小さなスピーカーでも聞こえるように倍音を足す
+  const bass=(f,len,v)=>{pluck(ctx,out,f,t,len,v,'triangle');pluck(ctx,out,f*2,t,len*.7,v*.5);pluck(ctx,out,f*3,t,len*.3,v*.12)};
+  if(beat===0)bass(hz(root),.8,.17);if(beat===3)bass(hz(root),.25,.09);if(beat===4)bass(hz(fifth),.7,.15);if(beat===7)bass(hz(root)*1.5,.28,.09);
+  if(beat===2||beat===6)chord.forEach((c,j)=>pluck(ctx,out,hz(c),t+j*.018,.34,.032,'triangle')); // ちゃっ、という和音
+  pluck(ctx,out,hz(chord[[0,1,2,1,0,1,2,1][beat]]),t,.28,beat%2?.03:.022); // 木琴のような分散和音
+  if(beat===0)chord.forEach(c=>pluck(ctx,out,hz(c)/2,t,BGM_STEP*8+.25,.022,'sine',.35)); // 後ろで伸びる和音
+  if(beat%2)poko(ctx,out,[0,300,0,390,0,300,0,390][beat],t,.0375); // ポコ、ポコという打楽器
+  if(beat===7)poko(ctx,out,470,t+BGM_STEP/2,.025)}
+let bgmOn=true,bgmOut=null,bgmTimer=0,bgmI=0,bgmT=0;
+try{bgmOn=localStorage.getItem('cakeCakeCakeBgm')!=='off'}catch{}
+function bgmPlay(){
+  if(!bgmOn||bgmTimer||document.hidden)return;audio();
+  bgmOut=AC.createGain();bgmOut.gain.value=BGM_VOL;bgmOut.connect(AC.destination);bgmI=0;bgmT=AC.currentTime+.1;
+  const tick=()=>{if(bgmT<AC.currentTime)bgmT=AC.currentTime+.05;while(bgmT<AC.currentTime+.6){bgmStep(AC,bgmOut,bgmI++,bgmT);bgmT+=BGM_STEP}};
+  tick();bgmTimer=setInterval(tick,150)}
+function bgmStop(){if(!bgmTimer)return;clearInterval(bgmTimer);bgmTimer=0;bgmOut.gain.setTargetAtTime(0,AC.currentTime,.05);const o=bgmOut;setTimeout(()=>o.disconnect(),600)}
+// ブラウザは操作があるまで音を出せないので、最初のタッチやキー入力で鳴り始める
+for(const e of['pointerup','keydown'])addEventListener(e,()=>{if(bgmOn){audio();bgmPlay()}},{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bgmStop();AC?.suspend()}else if(AC){AC.resume();bgmPlay()}});
 
 /* ───────── 言語(日本語・英語・韓国語)───────── */
 // 日本語は HTML に書いてある文章をそのまま使う。最初は端末の言語に合わせ、ヘルプで選んだら覚えておく
@@ -962,6 +1002,8 @@ $('rForm').onsubmit=async e=>{e.preventDefault();const name=nameCut($('rName').v
 $('bRank').onclick=$('bRankTop').onclick=()=>openRank(false);$('rClose').onclick=()=>$('rank').close();
 $('bLic').onclick=()=>{$('lic').showModal();$('lic').scrollTop=0};$('licClose').onclick=()=>$('lic').close();
 const OFF='cakecakecake-offline',SW=new URL('sw.js',location.href).href,canOff=/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator&&'caches'in window;let offBusy=false;
+$('bgmSw').setAttribute('aria-checked',bgmOn);
+$('bgmSw').onclick=()=>{bgmOn=!bgmOn;$('bgmSw').setAttribute('aria-checked',bgmOn);try{localStorage.setItem('cakeCakeCakeBgm',bgmOn?'on':'off')}catch{}if(bgmOn)bgmPlay();else bgmStop()};
 const offSet=(on,msg='')=>{$('offSw').setAttribute('aria-checked',on);$('offMsg').textContent=msg};
 const offReg=async()=>(await navigator.serviceWorker.getRegistrations()).find(r=>[r.active,r.waiting,r.installing].some(w=>w?.scriptURL===SW));
 async function offState(){
@@ -1036,7 +1078,7 @@ await limit(renderer.compileAsync(scene,cam),8000);step(0);await paint(); // 次
 buildRoom();await limit(renderer.compileAsync(scene,cam),8000);titleLayoutSize='';step(0); // 最後に部屋
 $('titleActions').inert=false;$('titleActions').style.visibility='';document.body.classList.remove('loading');
 last=performance.now();loop();
-window.CS={S,V,start,commit,measure,setMode,step,CAKES,build};
+window.CS={bgmStep,BGM_STEP,BGM_VOL,BGM_MEL,S,V,start,commit,measure,setMode,step,CAKES,build};
 </script>
 </body>
 </html>
