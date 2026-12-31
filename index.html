@@ -105,6 +105,25 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-height:350px) and (orientation:landscape){#title #bStart{font-size:18px;padding:6px 14px}#title #bHelp,#title #bRankTop{font-size:15px;padding:3px 14px;margin-top:5px}#title #titleActions p{margin-bottom:2px!important;font-size:13px}#title small{margin-top:3px;line-height:1.2;font-size:11px}#title #bLic{margin-top:0;padding:1px 8px}}
 @media(max-width:360px){#bar{gap:6px}#modes button{padding:11px 9px;font-size:13.5px}#bar .go{padding:13px 16px}}
 body.loading #titleActions button{opacity:.55}
+/* スマホ: ゲーム中の文字とボタンを約1.5倍(タイトルとヘルプはそのまま) */
+@media (max-width:600px), (pointer:coarse) and (max-height:520px){
+  #stName{font-size:clamp(20px,calc(6.6vw - 1px),32px)}#stNo,#scLabel{font-size:20px}#score{font-size:32px}#lives{font-size:30px}#hud{left:12px;right:12px;gap:8px}#hud>:last-child{flex:none;text-align:right}
+  #msg{top:128px;font-size:21px;padding:10px 18px;width:max-content;max-width:96vw;line-height:1.35}
+  .tag{font-size:22px;padding:4px 13px}
+  #bar{gap:10px}#modes button{font-size:clamp(17px,5.4vw,22px);padding:15px 14px}#bar .go{font-size:25px;padding:15px 40px}
+  #res{width:calc(100vw - 12px);max-width:600px;padding:12px 8px 14px;max-height:calc(100dvh - 12px);overflow:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+  #res h2{font-size:clamp(27px,8.6vw,36px)}#res .d{font-size:18px;letter-spacing:0;margin:0 0 4px;line-height:1.35}
+  #sis{gap:6px}#sis div{font-size:20px;letter-spacing:0;min-width:0}#sis img{width:84px}#sis strong{font-size:clamp(25px,8vw,31px);letter-spacing:.02em}
+  #sis div{line-height:1.3;word-break:auto-phrase}#res .d{word-break:auto-phrase}:lang(ko) #sis div,:lang(ko) #res .d{word-break:keep-all}
+  #acts{gap:4px;margin-top:4px}#res .go{font-size:24px;padding:11px 32px}#res .sub{font-size:21px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #bar{flex-direction:column;width:max-content;max-width:calc(100vw - 8px)}
+}
+@media (max-height:520px) and (orientation:landscape) and (max-width:600px), (max-height:520px) and (orientation:landscape) and (pointer:coarse){
+  #msg{top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 84px);max-width:80vw;font-size:19px;padding:6px 16px}#bar{width:max-content;max-width:calc(100vw - 8px)}
+  #res{left:auto;right:max(6px,env(safe-area-inset-right));transform:none;animation:none;width:min(380px,52vw);padding:6px 6px 8px}#res h2{font-size:26px;line-height:1.2}#res .d{font-size:17px;margin:0 0 2px}#sis img{width:62px}#sis div{padding-top:3px;font-size:17px}#sis strong{font-size:23px}#acts{margin-top:4px}#res .go{padding:8px 24px;font-size:21px}#res .sub{padding:4px 12px;font-size:18px}
+}
 </style>
 <script src="vendor/three.js"></script>
 </head>
@@ -561,17 +580,25 @@ const knife=new THREE.Group();{ // ケーキナイフ
 const guide=new THREE.Mesh(new THREE.PlaneGeometry(3.8,1.9),new THREE.MeshBasicMaterial({color:0xff5470,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,fog:false}));guide.position.y=.95;const guideG=new THREE.Group();guideG.add(guide);guideG.visible=false;scene.add(guideG);
 
 /* ───────── カメラ ───────── */
-const V={th:.5,ph:1.2,fov:42,zoom:1,ty:.35,off:0},W=()=>innerWidth,Hh=()=>innerHeight;
+const V={th:.5,ph:1.2,fov:42,zoom:1,ty:.35,off:0,ox:0},W=()=>innerWidth,Hh=()=>innerHeight;
 function camera(){
   const tilt=sstep(.05,.7,V.ph);scene.environmentIntensity=mix(.015,.5,tilt);hemi.intensity=mix(2.3,.55,tilt); // 真上は映り込みで白とびするため
   const a=W()/Hh(),ty=V.ty,framing=Math.max(1.95,1.95/a)*V.zoom,d=framing/Math.tan(V.fov*PI/360),s=Math.sin(V.ph),c=Math.cos(V.ph),st=Math.sin(V.th),ct=Math.cos(V.th);
   cam.aspect=a;cam.fov=V.fov;cam.near=Math.max(.3,d-9);cam.far=d+60;
   cam.up.set(-c*st,s,-c*ct);cam.position.set(s*st*d,ty+c*d,s*ct*d);cam.lookAt(0,ty,0);
-  cam.setViewOffset(W(),Hh(),0,V.off*Hh(),W(),Hh());cam.updateMatrixWorld();
+  cam.setViewOffset(W(),Hh(),V.ox*W(),V.off*Hh(),W(),Hh());cam.updateMatrixWorld();
   for(const g of ROOM)g.visible=g.userData.see(cam.position); // 視点の手前にくる家具は隠す
 }
 const ROOM=[];
-const TOP={ph:0,fov:1.2,zoom:1.08,ty:.35,off:0};
+const TOP={ph:0,fov:1.2,zoom:1.08,ty:.35,off:0,ox:0};
+// スマホの結果画面: 枠に隠れないように、ケーキを空いた場所(縦持ちは上、横持ちは左)へ寄せる
+const PHONE=matchMedia('(max-width:600px), (pointer:coarse) and (max-height:520px)');
+function fitResult(){
+  if(!PHONE.matches)return goCam({off:.16,ox:0,zoom:1.45},400);
+  const el=$('res'),w=el.offsetWidth,h=el.offsetHeight;
+  if(W()>Hh())return goCam({ox:(w+6)/2/W(),off:0,zoom:1.45},500);
+  const top=Hh()-h-6,hi=Math.min(70,top*.3),room=top-hi;
+  return goCam({ox:0,off:.5-(hi+top)/2/Hh(),zoom:clamp(1.45*W()*.72/room,1.45,3)},500)}
 const tweens=new Set();
 function tween(o,to,ms,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2){return new Promise(r=>{const from={};for(const k in to)from[k]=o[k];tweens.add({o,from,to,ms,t:0,ease,r})})}
 const wait=ms=>tween({},{},ms);
@@ -815,7 +842,7 @@ function load(i){clearCake();if(S.ck){S.ck.mat.map?.dispose();S.ck.sideMat?.map.
 async function start(i){
   S.stage=i;S.state='busy';show('title',false);show('res',false);show('hud');show('bar',false);say('');
   $('stNo').textContent=TX.stage(i+1,cakeShape(i));$('stName').textContent=cakeName(i);$('score').textContent=S.score;hearts();
-  load(i);Object.assign(V,{th:V.th%TAU,ph:.95,fov:42,zoom:1.25,ty:.35});const front=CAKES[i].front;await goCam({th:front?0:V.th+1.2,ph:1.2,zoom:1.05,off:0},1300);if(front)await wait(900);aim()}
+  load(i);Object.assign(V,{th:V.th%TAU,ph:.95,fov:42,zoom:1.25,ty:.35});const front=CAKES[i].front;await goCam({th:front?0:V.th+1.2,ph:1.2,zoom:1.05,off:0,ox:0},1300);if(front)await wait(900);aim()}
 function aim(){S.state='aim';S.line=null;$('bGo').disabled=true;show('bar');setMode('cut')}
 function setMode(m){S.mode=m;$('bCut').classList.toggle('on',m==='cut');$('bView').classList.toggle('on',m==='view');prompt();goCam(m==='cut'?{th:0,...TOP}:{th:V.th+.5,ph:1.2,fov:42,zoom:1.05,ty:.4,off:0},750)}
 function lineEq(){const{a,b}=S.line,dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;return{nx,nz,d:nx*a.x+nz*a.z}}
@@ -881,10 +908,10 @@ async function finish(){
   else if(ok)btn(TX.next,'go',()=>start(S.stage+1));
   else if(!over)btn(TX.retry,'go',()=>start(S.stage));
   else{btn(TX.resume,'go',()=>{S.lives=LIVES;S.score=0;S.errs=[];start(S.stage)});btn(TX.again,'sub',()=>newGame())}
-  show('res');S.state='result';
+  show('res');S.state='result';fitResult();
 }
 function newGame(){S.lives=LIVES;S.score=0;S.errs=[];S.sent=false;start(0)}
-function title(){titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{th:.5,ph:1.11,fov:60,zoom:1.5,ty:.8,off:0});show('title');$('hint').textContent=TX.hint(best)}
+function title(){titleLayoutSize='';S.state='title';show('res',false);show('hud',false);show('bar',false);say('');load(TITLE_CAKE);Object.assign(V,{th:.5,ph:1.11,fov:60,zoom:1.5,ty:.8,off:0,ox:0});show('title');$('hint').textContent=TX.hint(best)}
 
 /* ───────── 入力 ───────── */
 const ray=new THREE.Raycaster(),flat=new THREE.Plane(new THREE.Vector3(0,1,0),-.35);
@@ -977,7 +1004,7 @@ let last=performance.now(),size='',titleLayoutSize='';
 function step(dt){
   for(const t of[...tweens]){t.t+=dt;const k=t.ms?clamp(t.t/t.ms,0,1):1,e=t.ease(k);for(const p in t.to)t.o[p]=t.from[p]+(t.to[p]-t.from[p])*e;if(k>=1){tweens.delete(t);t.r()}}
   if(S.state==='result'&&!pts.size)V.th+=dt*.00015;
-  const z=W()+'x'+Hh();if(z!==size){size=z;renderer.setSize(W(),Hh(),false)}
+  const z=W()+'x'+Hh();if(z!==size){size=z;renderer.setSize(W(),Hh(),false);if(S.state==='result')fitResult()}
   camera();
   if(S.state==='title' && titleLayoutSize!==z){titleLayoutSize=z;placeTitlePortraits()}
   overlay();renderer.render(scene,cam);
