@@ -104,6 +104,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   @media(max-height:350px){#title #bStart{font-size:20px;padding:8px 18px}#title #bHelp,#title #bRankTop{padding:5px 18px;margin-top:7px}#title small{margin-top:5px;line-height:1.25}:lang(ko) #title small,:lang(en) #title small{font-size:11.5px;line-height:1.2}#bLic{padding:2px 12px}#titleActions p{margin-bottom:5px!important}}#title small{margin-top:9px;font-size:12.5px;line-height:1.35}#bLic{margin-top:0;padding:4px 12px}}
 @media(max-height:350px) and (orientation:landscape){#title #bStart{font-size:18px;padding:6px 14px}#title #bHelp,#title #bRankTop{font-size:15px;padding:3px 14px;margin-top:5px}#title #titleActions p{margin-bottom:2px!important;font-size:13px}#title small{margin-top:3px;line-height:1.2;font-size:11px}#title #bLic{margin-top:0;padding:1px 8px}}
 @media(max-width:360px){#bar{gap:6px}#modes button{padding:11px 9px;font-size:13.5px}#bar .go{padding:13px 16px}}
+body.loading #titleActions button{opacity:.55}
 </style>
 <script src="vendor/three.js"></script>
 </head>
@@ -193,6 +194,13 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
 const THREE=window.THREE,{RoomEnvironment}=THREE; // vendor/three.js
 
 const $=id=>document.getElementById(id);
+// 起動は段階的に: 文字 → 3人 → ケーキとテーブル → 部屋。画面が一度描けるまで待つ
+const paint=()=>new Promise(r=>{requestAnimationFrame(()=>setTimeout(r,0));setTimeout(r,200)}),limit=(p,ms)=>Promise.race([p.catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
+$('titleActions').inert=true;document.body.classList.add('loading');
+{let l;try{l=localStorage.getItem('cakeCakeCakeLang')}catch{}l=l||(navigator.languages?.[0]||navigator.language||'').slice(0,2);
+  if(l!=='ja'){document.querySelector('#title h1').innerHTML='Cake! <b>Cake!</b> <i>Cake!</i>';document.documentElement.lang=l==='ko'?'ko':'en';$('titleActions').style.visibility='hidden'}}
+await limit(document.fonts.load('700 32px "Yusei Magic"',$('title').textContent+'Loading.'),1500);
+await paint();
 const LIMIT=15;               // 誤差がこの%を超えたら失敗
 const miss=e=>Math.round(Math.abs(e)*10)/10;   // 判定と点数は、画面に出る小数1桁の誤差で
 const PTS=[[0,1000],[5,300],[10,100],[LIMIT,50]];   // [誤差%, 点]。間は直線でつなぐ
@@ -649,7 +657,15 @@ function face(i,expression){
 
 /* ───────── 女の子の部屋 ─────────
  1単位=約8cm。柄は PT にまとめてある。幅3.5m×奥行2.4m。テーブル以外は、すべて45度面取りの直方体を積んで作る(バンプマップなし) */
-{
+const add=(g,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m};
+{ // ローテーブル(部屋より先に出す)
+  const wood=c=>tex(1024,1024,(u,v,o)=>{const p=Math.floor(v*4),e=sstep(.985,1,Math.abs((v*4)%1-.5)*2),s=hash(p,3)*9,q=noise(u*3+s,v*24)*1.4,g=(.5+.5*Math.sin((v*40+q*3+s)*4))*.4+noise(u*14+s,v*420)*.6,k=(.93+g*.07+hash(p,8)*.02)*(1-e*.03);o[0]=c[0]*k;o[1]=c[1]*k;o[2]=c[2]*k},true);
+  const tw=wood([222,188,146]);tw.wrapS=tw.wrapT=THREE.MirroredRepeatWrapping;tw.repeat.set(1.3,1.3);const legM=phys({color:0xcfa678,roughness:.5});
+  scene.add(toMesh(lathe([[4.9,-.62],[5.2,-.6],[5.32,-.5],[5.32,-.28],[5.24,-.18],[5.1,-.16]],128),phys({color:0xcfa678,roughness:.6})));
+  add(scene,new THREE.CircleGeometry(5.12,128),phys({map:tw,roughness:.6}),0,-.16,0,-PI/2).receiveShadow=true; // ケーキの影は机だけが受ける
+  for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])add(scene,new THREE.CylinderGeometry(.26,.17,4.2,20),legM,a*3.2,-4.9+2.2,b*3.2,b*.08,0,-a*.08);
+}
+function buildRoom(){
   const RX=22.1,RB=-18,RF=12,ZM=(RF+RB)/2,LX=RF-RB,FL=-4.9,CE=23, // 部屋の内寸
     X=17,ZB=-15.5,ZF=8.5, // 家具を置くときの基準の壁。back/left/right/front は最後に実際の壁までずらす
     std=o=>{const m=new THREE.MeshStandardMaterial({roughness:.8,...o});m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.2;')};return m}; // 白い部屋が影側で灰色に沈まないように底上げ
@@ -673,7 +689,6 @@ function face(i,expression){
       for(const t of[-1,1])poly([P(u,at({[u]:s,[v]:t,[k]:-1})),P(u,at({[u]:s,[v]:t,[k]:1})),P(v,at({[u]:s,[v]:t,[k]:1})),P(v,at({[u]:s,[v]:t,[k]:-1}))])}}
     for(const a of[-1,1])for(const b of[-1,1])for(const e of[-1,1])poly([0,1,2].map(k=>P(k,[a,b,e])))};
   const box=(g,w,h,d,color,x,y,z,c,ry=0,mat)=>cham(g,w,h,d,color,x,y+h/2,z,c,[0,ry,0],null,mat); // yは底面
-  const add=(g,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m};
   const blobT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,10,64,64,64);q.addColorStop(0,'rgba(35,20,15,.6)');q.addColorStop(.6,'rgba(35,20,15,.32)');q.addColorStop(1,'rgba(35,20,15,0)');g.fillStyle=q;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
   const blobM=new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false});let bl=0;
   const blob=(g,w,d,x,z,y=FL+.02)=>add(g,new THREE.PlaneGeometry(w,d),blobM,x,y+(bl++)*.002,z,-PI/2); // 接地の影
@@ -709,11 +724,6 @@ function face(i,expression){
   box(all,15.6,.2,12.8,C.red,0,FL,0,.09);box(all,14.4,.25,11.6,'rug',0,FL,0,.05);
   // ローテーブル(これだけは丸い形のまま)
   blob(all,13.5,13.5,0,0,FL+.27);
-  const wood=c=>tex(1024,1024,(u,v,o)=>{const p=Math.floor(v*4),e=sstep(.985,1,Math.abs((v*4)%1-.5)*2),s=hash(p,3)*9,q=noise(u*3+s,v*24)*1.4,g=(.5+.5*Math.sin((v*40+q*3+s)*4))*.4+noise(u*14+s,v*420)*.6,k=(.93+g*.07+hash(p,8)*.02)*(1-e*.03);o[0]=c[0]*k;o[1]=c[1]*k;o[2]=c[2]*k},true);
-  const tw=wood([222,188,146]);tw.wrapS=tw.wrapT=THREE.MirroredRepeatWrapping;tw.repeat.set(1.3,1.3);const legM=std({color:C.table,roughness:.5});
-  all.add(toMesh(lathe([[4.9,-.62],[5.2,-.6],[5.32,-.5],[5.32,-.28],[5.24,-.18],[5.1,-.16]],128),phys({color:C.table,roughness:.6})));
-  add(all,new THREE.CircleGeometry(5.12,128),phys({map:tw,roughness:.6}),0,-.16,0,-PI/2).receiveShadow=true; // ケーキの影は机だけが受ける
-  for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])add(all,new THREE.CylinderGeometry(.26,.17,4.2,20),legM,a*3.2,FL+2.2,b*3.2,b*.08,0,-a*.08);
   // 3姉妹の座布団
   [[-7.6,1.2,'dotRed',.12],[7.6,1.2,'gingOrange',-.1],[0,6.4,'stripeGreen',.06]].forEach(([x,z,c,a],i)=>{const g=i===2?seat:all;blob(g,6.4,5.8,x,z,FL+.29);box(g,3.9,1.3,3.9,c,x,FL+.25,z,.4,a)});
   // ベッド(奥)
@@ -990,8 +1000,15 @@ function loop(){const n=performance.now();step(Math.min(120,n-last));last=n;requ
 $('trio').innerHTML=SIS.map((_,i)=>face(i,'title')).join('');
 $('lang').onchange=e=>{setLang(e.target.value);try{localStorage.setItem('cakeCakeCakeLang',lang)}catch{}
   [...$('trio').children].forEach((im,i)=>im.alt=TX.sis[i]);$('hint').textContent=TX.hint(best);titleLayoutSize='';offState()};
+document.fonts.ready.then(()=>{titleLayoutSize=''});title();
+renderer.setSize(W(),Hh(),false);camera();placeTitlePortraits(); // まず3人
+await limit(Promise.all([...$('trio').children].map(e=>e.decode())),2000);await paint();
+scene.background=new THREE.Color(0xe9e2d6);
+await limit(renderer.compileAsync(scene,cam),8000);step(0);await paint(); // 次にケーキとテーブル
+buildRoom();await limit(renderer.compileAsync(scene,cam),8000);titleLayoutSize='';step(0); // 最後に部屋
+$('titleActions').inert=false;$('titleActions').style.visibility='';document.body.classList.remove('loading');
+last=performance.now();loop();
 window.CS={S,V,start,commit,measure,setMode,step,CAKES,build};
-document.fonts.ready.then(()=>{titleLayoutSize=''});title();loop();
 </script>
 </body>
 </html>
